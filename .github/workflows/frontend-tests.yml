@@ -75,12 +75,10 @@ jobs:
       # Etherpad v2.7.x added a "severely outdated" version-badge that polls
       # GitHub for the latest release and renders an absolutely-positioned
       # banner at top-right when the running core is a full major behind.
-      # Now that 3.x is tagged on GitHub, this matrix cell (core v2.7.3)
-      # sees latest=3.x, paints the banner, and the banner intercepts
-      # pointer events on #chaticon — every chat-related Playwright test
-      # times out. Set updates.tier=off so /api/version-status is never
-      # registered and the badge stays hidden. Harmless no-op on cores
-      # without the updater (older tags, develop with tier already off).
+      # On the core v2.7.3 matrix cell that banner intercepts pointer
+      # events (e.g. #chaticon) and Playwright clicks time out. Set
+      # updates.tier=off so the badge stays hidden. Harmless no-op on cores
+      # without the updater or with the tier already off.
       - name: Disable updater poll in test settings
         working-directory: ./etherpad-lite
         run: |
