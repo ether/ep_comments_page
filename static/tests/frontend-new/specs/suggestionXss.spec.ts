@@ -76,13 +76,25 @@ test.describe('ep_comments_page - suggestion values are text, not HTML', () => {
     expect(await xssFired(page)).toBe(false);
   });
 
-  test('accepting a multi-line suggestion still works', async ({page}) => {
+  // A <textarea> value uses lone LF line breaks. 11.1.42 only turned \r\n / \r
+  // into <br>, so a LF suggestion was written as one text node and ace stored
+  // it as a single line (the LF collapses to a space). Pin that exact result so
+  // the text-node rewrite keeps normal behaviour identical.
+  test('accepting a multi-line suggestion keeps the 11.1.42 result', async ({page}) => {
     const inner = await getPadBody(page);
-    await typeLine(page, 'first');
+    await inner.click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Delete');
+    await page.keyboard.type('first');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('second');
+    await expect.poll(async () => inner.locator('div').count()).toBe(2);
     const commentId = await addCommentToLine(page, 0, 'a comment', 'line one\nline two');
     const outer = await showComment(page, commentId);
+    expect(await outer.locator(`#${commentId} .to-value`).first().textContent())
+        .toBe('line one\nline two');
     await outer.locator(`#${commentId} .approve-suggestion-btn`).first().click();
-    await expect.poll(async () =>
-      (await inner.textContent())?.replace(/\s+/g, ' ').trim()).toBe('line one line two');
+    await expect.poll(async () => inner.locator('div').allTextContents())
+        .toEqual(['line one line two', 'second']);
   });
 });
