@@ -337,7 +337,8 @@ EpComments.prototype.init = async function () {
 
       const currentString = padInner.contents().find(`.${commentId}`).text();
 
-      parentSuggest.find('.from-value').html(currentString);
+      // Pad text is user-controlled: show it as text, never parse it as HTML.
+      parentSuggest.find('.from-value').text(currentString);
       // Update l10n args so the translated label shows the actual selected text
       const fromLabel = parentSuggest.find('.suggestion-create .from-label')[0];
       if (fromLabel) {
@@ -361,8 +362,10 @@ EpComments.prototype.init = async function () {
 
     // Are we reverting a change?
     const isRevert = commentEl.hasClass('change-accepted');
-    let newString =
-      isRevert ? $(this).find('.from-value').html() : $(this).find('.to-value').html();
+    // Suggestion values are user-controlled text: read them as text and write
+    // them back as text nodes, never as HTML.
+    const newString =
+      isRevert ? $(this).find('.from-value').text() : $(this).find('.to-value').text();
 
     // In case of suggested change is inside a reply, the parentId is different from the commentId
     // (=replyId)
@@ -371,10 +374,15 @@ EpComments.prototype.init = async function () {
     padInner.find(`.${parentId}:not(:first)`).html('');
 
     const padCommentSpan = padInner.find(`.${parentId}`).first();
-    newString = newString.replace(/(?:\r\n|\r)/g, '<br />');
+    const doc = padCommentSpan[0] ? padCommentSpan[0].ownerDocument : document;
+    const nodes = [];
+    newString.split(/\r\n|\r/).forEach((part, i) => {
+      if (i > 0) nodes.push(doc.createElement('br'));
+      nodes.push(doc.createTextNode(part));
+    });
 
     // Write the new pad contents
-    padCommentSpan.html(newString);
+    padCommentSpan.empty().append(nodes);
 
     // Force ace to pick up the DOM change so it is committed to the
     // changeset and propagated to other users.
