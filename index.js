@@ -221,7 +221,10 @@ exports.eejsBlock_padSettings = commentsToggle.eejsBlock_padSettings;
 
 let io;
 
-exports.exportEtherpadAdditionalContent = (hookName, context, callback) => callback(['comments']);
+exports.exportEtherpadAdditionalContent = (hookName, context, callback) => callback([
+  'comments',
+  'comment-replies',
+]);
 
 exports.padRemove = async (hookName, context) => {
   await Promise.all([
