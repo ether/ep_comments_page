@@ -6,6 +6,10 @@
 
 const assert = require('assert').strict;
 const common = require('ep_etherpad-lite/tests/backend/common');
+const commentManager = require('ep_comments_page/commentManager');
+const exportEtherpad = require('ep_etherpad-lite/node/utils/ExportEtherpad');
+const importEtherpad = require('ep_etherpad-lite/node/utils/ImportEtherpad');
+const padManager = require('ep_etherpad-lite/node/db/PadManager');
 const generateJWTToken = common.generateJWTToken;
 const padutils = require('ep_etherpad-lite/static/js/pad_utils').default ||
     require('ep_etherpad-lite/static/js/pad_utils');
@@ -50,6 +54,29 @@ describe(__filename, function () {
           .buffer(true).parse(superagent.parse.text)
           .expect(200)
           .expect(/comments:/);
+    });
+
+    it('keeps replies linked to their comment when importing into another pad', async function () {
+      const source = await padManager.getPad(common.randomString(), 'Example');
+      const destinationId = `${source.id}-restored`;
+      try {
+        const [commentId] = await commentManager.addComment(source.id, {text: 'Question'});
+        const [replyId, reply] = await commentManager.addCommentReply(
+            source.id, {commentId, name: 'Bob', text: 'Answer'});
+
+        const data = await exportEtherpad.getPadRaw(source.id, null);
+        await importEtherpad.setPadRaw(destinationId, JSON.stringify(data));
+
+        const {comments} = await commentManager.getComments(destinationId);
+        const {replies} = await commentManager.getCommentReplies(destinationId);
+        assert.equal(comments[commentId].text, 'Question');
+        assert.deepEqual(replies[replyId], reply);
+      } finally {
+        await source.remove();
+        if (await padManager.doesPadExist(destinationId)) {
+          await (await padManager.getPad(destinationId)).remove();
+        }
+      }
     });
   });
 }); // End of tests.
