@@ -24,7 +24,7 @@
   "dependencies": {
     "cheerio": "^1.2.0",
     "ep_plugin_helpers": "^0.6.13",
-    "formidable": "^3.5.4"
+    "formidable": "^3.5.6"
   },
   "devDependencies": {
     "eslint": "^9.39.5",
