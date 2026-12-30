@@ -24,15 +24,13 @@ try {
 } catch (err) { /* older core */ }
 
 // Opens the /comment namespace over WebSocket with the given cookies and
-// extra handshake headers (Origin, Host, Sec-Fetch-Site, ...). socket.io-client
-// on node.js can't send cookies, so they go via the query parameter the
-// plugin's session middleware reads.
+// extra handshake headers (Origin, Host, Sec-Fetch-Site, ...). The cookies go
+// in the Cookie header.
 const connectComment = async ({cookie = '', headers = {}, auth} = {}) => {
   const socket = io(`${common.baseUrl}/comment`, {
     forceNew: true,
     transports: ['websocket'],
-    query: {cookie},
-    extraHeaders: headers,
+    extraHeaders: cookie ? {cookie, ...headers} : headers,
     ...(auth ? {auth} : {}),
   });
   try {

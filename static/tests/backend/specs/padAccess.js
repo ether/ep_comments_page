@@ -25,11 +25,13 @@ const cookieHeaderFrom = (res) => ((res && res.headers && res.headers['set-cooki
     .map((c) => c.split(';')[0]).join('; ');
 
 // Connect to the plugin's own socket.io namespace, passing the cookies from an
-// HTTP response (socket.io-client on node.js can't send cookies, so they go via
-// the query parameter the plugin's `attachSession` middleware also reads).
+// HTTP response in the Cookie header.
 const connectComment = async (res = null, extraCookies = '') => {
   const cookie = [cookieHeaderFrom(res), extraCookies].filter((c) => c).join('; ');
-  const socket = io(`${common.baseUrl}/comment`, {forceNew: true, query: {cookie}});
+  const socket = io(`${common.baseUrl}/comment`, {
+    forceNew: true,
+    extraHeaders: cookie ? {cookie} : {},
+  });
   try {
     await new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('timed out connecting to /comment')), 10000);
