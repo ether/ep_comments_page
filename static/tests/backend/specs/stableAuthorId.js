@@ -118,6 +118,15 @@ describe(__filename, function () {
           'express-session must have run on the handshake request');
     });
 
+    it('does not read cookies from the handshake query string', async function () {
+      const socket = {
+        request: {headers: {}, url: '/', method: 'GET'},
+        handshake: {query: {cookie: 'express_sid=s%3Aabc.def'}},
+      };
+      await new Promise((resolve) => epComments.attachSession(socket, resolve));
+      assert.equal(socket.request.headers.cookie, undefined);
+    });
+
     it('never rejects the connection when there is no request', async function () {
       let called = false;
       await new Promise((resolve) => epComments.attachSession({}, () => {

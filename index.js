@@ -49,11 +49,8 @@ const attachSession = (socket, next) => {
   const sessionMiddleware = expressHooks && expressHooks.sessionMiddleware;
   if (!sessionMiddleware) return next();
   try {
-    if (req.headers && !req.headers.cookie && socket.handshake && socket.handshake.query) {
-      // socket.io-client on node.js doesn't support cookies, so it passes them
-      // via a query parameter (same fallback core uses).
-      req.headers.cookie = socket.handshake.query.cookie;
-    }
+    // Cookies are only read from the Cookie header, never from the query
+    // string: URLs end up in proxy and access logs.
     // Never fail the connection because the session couldn't be loaded: without
     // a session the author is still resolved from the token cookie as before.
     sessionMiddleware(req, {}, () => next());
