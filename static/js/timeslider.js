@@ -110,7 +110,7 @@
         position: absolute; top: 0; right: 0; width: 250px; height: 0;
         margin: 0; z-index: 5; display: block;
       }
-      @media (max-width: 1180px) { #comments.ts-comments { display: none; } }
+      @media (max-width: 900px) { #comments.ts-comments { display: none; } }
       #comments.ts-comments .sidebar-comment {
         right: 8px; cursor: default; border-left: 3px solid transparent; }
       #comments.ts-comments .comment-actions-wrapper,
@@ -180,6 +180,25 @@
     spacer.id = 'ts-comments-spacer';
     spacer.setAttribute('aria-hidden', 'true');
     outer.appendChild(spacer);
+    window.addEventListener('resize', placeContainer);
+  };
+
+  // Put the comment boxes over the room the spacer leaves, as the live editor
+  // puts them in its column. The spacer can be narrower than 250px on
+  // mid-size screens, where the column shrinks to fit.
+  const placeContainer = () => {
+    const container = document.getElementById('comments');
+    const spacer = document.getElementById('ts-comments-spacer');
+    const box = document.getElementById('editorcontainerbox');
+    if (!container || !spacer || !box) return;
+    const s = spacer.getBoundingClientRect();
+    if (!s.width) {
+      container.style.left = container.style.right = container.style.width = '';
+      return;
+    }
+    container.style.left = `${s.left - box.getBoundingClientRect().left}px`;
+    container.style.right = 'auto';
+    container.style.width = `${s.width}px`;
   };
 
   // ---- comment-span reconstruction (cores without aceAttribsToClasses) ----
@@ -334,6 +353,7 @@
     const on = resolveEnabled();
     document.body.classList.toggle('ts-comments-hidden', !on);
     if (!on) return;
+    placeContainer();
     const present = presentComments().filter(({id}) => comments[id]);
     const placed = present.map(({id, span}) => {
       const el = boxFor(id, comments[id]);
