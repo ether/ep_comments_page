@@ -110,7 +110,7 @@
         position: absolute; top: 0; right: 0; width: 250px; height: 0;
         margin: 0; z-index: 5; display: block;
       }
-      @media (max-width: 1180px) { #comments.ts-comments { display: none; } }
+      @media (max-width: 900px) { #comments.ts-comments { display: none; } }
       #comments.ts-comments .sidebar-comment {
         right: 8px; cursor: default; border-left: 3px solid transparent; }
       #comments.ts-comments .comment-actions-wrapper,
@@ -126,6 +126,17 @@
         outline: 2px solid #ffb300; outline-offset: 1px;
       }
       body.ts-comments-hidden #comments.ts-comments { display: none; }
+      /* The live editor keeps a column beside the text for the comments
+         (#comments in comment.css, 300px wide in colibris from 1200px up),
+         so leave the same room here. Without it history mode centres the
+         text and it jumps sideways on entering history mode. */
+      #ts-comments-spacer { width: 250px; flex-shrink: 1; }
+      @media (min-width: 1200px) {
+        body.ts-skin-colibris #ts-comments-spacer { width: 300px; }
+      }
+      @media (max-width: 900px) { #ts-comments-spacer { display: none; } }
+      body.ts-comments-hidden #ts-comments-spacer,
+      body.ts-comments-icons #ts-comments-spacer { display: none; }
       body.ts-comments-hidden #innerdocbody .ace-line .comment {
         background-color: transparent !important; color: inherit !important;
       }`;
@@ -145,7 +156,49 @@
       box.appendChild(container);
     }
     container.classList.add('ts-comments', 'active');
+    addSpacer();
     scheduleSync();
+  };
+
+  // With displayCommentAsIcon the live editor shows icons, not the column.
+  const iconMode = () => {
+    try {
+      const pcv = window.parent !== window ? window.parent.clientVars : null;
+      if (pcv) return !!pcv.displayCommentAsIcon;
+    } catch (_e) { /* cross-origin parent */ }
+    return !!(window.clientVars && window.clientVars.displayCommentAsIcon);
+  };
+
+  const addSpacer = () => {
+    const outer = document.getElementById('outerdocbody');
+    if (!outer || document.getElementById('ts-comments-spacer')) return;
+    if (document.querySelector('link[href*="/skins/colibris/"]')) {
+      document.body.classList.add('ts-skin-colibris');
+    }
+    document.body.classList.toggle('ts-comments-icons', iconMode());
+    const spacer = document.createElement('div');
+    spacer.id = 'ts-comments-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
+    outer.appendChild(spacer);
+    window.addEventListener('resize', placeContainer);
+  };
+
+  // Put the comment boxes over the room the spacer leaves, as the live editor
+  // puts them in its column. The spacer can be narrower than 250px on
+  // mid-size screens, where the column shrinks to fit.
+  const placeContainer = () => {
+    const container = document.getElementById('comments');
+    const spacer = document.getElementById('ts-comments-spacer');
+    const box = document.getElementById('editorcontainerbox');
+    if (!container || !spacer || !box) return;
+    const s = spacer.getBoundingClientRect();
+    if (!s.width) {
+      container.style.left = container.style.right = container.style.width = '';
+      return;
+    }
+    container.style.left = `${s.left - box.getBoundingClientRect().left}px`;
+    container.style.right = 'auto';
+    container.style.width = `${s.width}px`;
   };
 
   // ---- comment-span reconstruction (cores without aceAttribsToClasses) ----
@@ -300,6 +353,7 @@
     const on = resolveEnabled();
     document.body.classList.toggle('ts-comments-hidden', !on);
     if (!on) return;
+    placeContainer();
     const present = presentComments().filter(({id}) => comments[id]);
     const placed = present.map(({id, span}) => {
       const el = boxFor(id, comments[id]);
