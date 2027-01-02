@@ -126,6 +126,17 @@
         outline: 2px solid #ffb300; outline-offset: 1px;
       }
       body.ts-comments-hidden #comments.ts-comments { display: none; }
+      /* The live editor keeps a column beside the text for the comments
+         (#comments in comment.css, 300px wide in colibris from 1200px up),
+         so leave the same room here. Without it history mode centres the
+         text and it jumps sideways on entering history mode. */
+      #ts-comments-spacer { width: 250px; flex-shrink: 1; }
+      @media (min-width: 1200px) {
+        body.ts-skin-colibris #ts-comments-spacer { width: 300px; }
+      }
+      @media (max-width: 900px) { #ts-comments-spacer { display: none; } }
+      body.ts-comments-hidden #ts-comments-spacer,
+      body.ts-comments-icons #ts-comments-spacer { display: none; }
       body.ts-comments-hidden #innerdocbody .ace-line .comment {
         background-color: transparent !important; color: inherit !important;
       }`;
@@ -145,7 +156,30 @@
       box.appendChild(container);
     }
     container.classList.add('ts-comments', 'active');
+    addSpacer();
     scheduleSync();
+  };
+
+  // With displayCommentAsIcon the live editor shows icons, not the column.
+  const iconMode = () => {
+    try {
+      const pcv = window.parent !== window ? window.parent.clientVars : null;
+      if (pcv) return !!pcv.displayCommentAsIcon;
+    } catch (_e) { /* cross-origin parent */ }
+    return !!(window.clientVars && window.clientVars.displayCommentAsIcon);
+  };
+
+  const addSpacer = () => {
+    const outer = document.getElementById('outerdocbody');
+    if (!outer || document.getElementById('ts-comments-spacer')) return;
+    if (document.querySelector('link[href*="/skins/colibris/"]')) {
+      document.body.classList.add('ts-skin-colibris');
+    }
+    document.body.classList.toggle('ts-comments-icons', iconMode());
+    const spacer = document.createElement('div');
+    spacer.id = 'ts-comments-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
+    outer.appendChild(spacer);
   };
 
   // ---- comment-span reconstruction (cores without aceAttribsToClasses) ----
